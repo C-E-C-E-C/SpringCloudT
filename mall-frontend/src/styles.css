@@ -1,0 +1,70 @@
+:root {
+  --pink-main: #ffd1dc;
+  --pink-strong: #ffb6c1;
+  --yellow-soft: #fff8e1;
+  --bg: #fffef8;
+  --text: #4a4a4a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  transition: opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.container {
+  width: min(1280px, 92%);
+  margin: 0 auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.pill-btn {
+  border-radius: 999px;
+  padding: 14px 24px;
+  border: 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.pink-btn {
+  background: var(--pink-main);
+  color: #fff;
+  box-shadow: 0 14px 28px rgba(255, 182, 193, 0.36);
+}
+
+.card {
+  background: #fff;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 209, 220, 0.2);
+}
+
+@media (max-width: 900px) {
+  .container {
+    width: min(1280px, 96%);
+  }
+}

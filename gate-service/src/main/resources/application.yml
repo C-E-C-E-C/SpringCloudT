@@ -1,0 +1,69 @@
+server:
+  port: 8080
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+
+spring:
+  application:
+    name: gateway-service
+  data:
+    # 环境变量：REDIS_HOST REDIS_PORT REDIS_PASSWORD REDIS_USERNAME(可选) REDIS_DATABASE(可选)
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+  cloud:
+    nacos:
+      server-addr: 192.168.136.128:8848
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: item # 路由规则id，自定义，唯一
+          uri: lb://item-service # 路由的目标服务，lb代表负载均衡，会从注册中心拉取服务列表
+          predicates: # 路由断言，判断当前请求是否符合当前规则，符合则路由到目标服务
+            - Path=/api/items/**,/api/search/** # 这里是以请求路径作为判断规则
+        - id: cart
+          uri: lb://cart-service
+          predicates:
+            - Path=/api/cart/**
+        - id: users
+          uri: lb://user-service
+          predicates:
+            - Path=/api/user-info/**,/api/user-address/**,/api/email-code/**
+        - id: product
+          uri: lb://product-service
+          predicates:
+            - Path=/api/product/**,/api/product-category/**,/api/product-sub-image/**
+        - id: upload
+          uri: lb://product-service
+          predicates:
+            - Path=/api/upload/**
+        - id: orders
+          uri: lb://order-service
+          predicates:
+            - Path=/api/order/**,/api/order-item/**
+        - id: pay
+          uri: lb://pay-service
+          predicates:
+            - Path=/api/pay-record/**
+
+# 与用户服务一致：Token 在 Redis、Header 为 Authorization: Bearer
+sa-token:
+  timeout: 18000000
+  token-name: Authorization
+  is-read-header: true
+  token-prefix: Bearer
