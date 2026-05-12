@@ -9,6 +9,7 @@ import org.example.common.pojo.Result;
 import org.example.user.dto.UserLoginRequest;
 import org.example.user.dto.UserLoginResponse;
 import org.example.user.dto.UserRegisterRequest;
+import org.example.user.dto.UserResetPasswordRequest;
 import org.example.user.entity.UserInfo;
 import org.example.user.service.UserInfoService;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 @Slf4j
 /**
  * 用户信息控制层。
@@ -100,6 +101,51 @@ public class UserInfoController {
         userInfo.setNickname(request.getUsername());
 
         return Result.success(userInfoService.save(userInfo));
+    }
+
+    /**
+     * 忘记密码：校验邮箱验证码后重置为新密码（与注册共用邮件验证码通道）。
+     */
+    @PostMapping("/reset-password")
+    @Operation(summary = "重置密码")
+    public Result<Boolean> resetPassword(@RequestBody UserResetPasswordRequest request) {
+        if (request == null) {
+            return Result.fail("参数不能为空");
+        }
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            return Result.fail("邮箱不能为空");
+        }
+        if (request.getCode() == null || request.getCode().isBlank()) {
+            return Result.fail("验证码不能为空");
+        }
+        if (request.getNewPassword() == null || request.getNewPassword().isBlank()) {
+            return Result.fail("新密码不能为空");
+        }
+        String pwd = request.getNewPassword().trim();
+        if (pwd.length() < 6 || pwd.length() > 20) {
+            return Result.fail("密码长度为6-20个字符");
+        }
+        String email = request.getEmail().trim();
+        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+[A-Za-z]{2,}$")) {
+            return Result.fail("邮箱格式不正确");
+        }
+
+        String key = "email:code:" + email;
+        String storedCode = redisTemplate.opsForValue().get(key);
+        if (storedCode == null || !storedCode.equals(request.getCode().trim())) {
+            return Result.fail("验证码错误或已过期");
+        }
+        redisTemplate.delete(key);
+        redisTemplate.delete(key + ":time");
+
+        UserInfo user = userInfoService.getOne(
+                new LambdaQueryWrapper<UserInfo>().eq(UserInfo::getEmail, email).last("limit 1"));
+        if (user == null) {
+            return Result.fail("该邮箱未注册");
+        }
+
+        user.setPassword(pwd);
+        return Result.success(userInfoService.updateById(user));
     }
 
     /**

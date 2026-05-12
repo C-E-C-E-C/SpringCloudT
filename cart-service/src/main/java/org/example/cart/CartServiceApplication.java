@@ -1,6 +1,7 @@
 package org.example.cart;
 
 import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
@@ -11,6 +12,7 @@ import org.springframework.core.env.Environment;
  * 购物车服务启动类。
  */
 @EnableDiscoveryClient
+@EnableRabbit
 @SpringBootApplication(scanBasePackages = {"org.example.cart", "org.example.common"})
 @MapperScan("org.example.cart.mapper")
 public class CartServiceApplication {

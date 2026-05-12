@@ -1,0 +1,13 @@
+# 需依赖：nacos-config + spring-cloud-starter-bootstrap（见 pom.xml）
+# 拉取 Data ID = ${spring.application.name}.${file-extension} → product-service.properties ，Group 默认 DEFAULT_GROUP
+spring:
+  application:
+    name: product-service
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.136.128:8848
+        file-extension: properties
+        # 与控制台一致；若建在非 public 命名空间，在此填命名空间 ID
+        # namespace: xxx
+        # group: DEFAULT_GROUP

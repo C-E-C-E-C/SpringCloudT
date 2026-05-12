@@ -27,6 +27,12 @@ export type UserRegisterRequest = {
   code: string;
 };
 
+export type UserResetPasswordRequest = {
+  email: string;
+  code: string;
+  newPassword: string;
+};
+
 export type SendCodeRequest = { email: string };
 
 export type ProductApi = {

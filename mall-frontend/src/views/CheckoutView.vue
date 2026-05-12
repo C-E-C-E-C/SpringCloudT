@@ -41,25 +41,26 @@
           </div>
         </div>
 
-        <div class="card block" v-if="!cart.isEmpty">
+        <div class="card block">
           <h2>商品清单</h2>
-          <article class="line-item" v-for="item in cartItems" :key="item.id">
-            <img :src="item.image" :alt="item.title" />
-            <div class="info">
-              <h4>{{ item.title }}</h4>
-              <p v-if="item.spec">{{ item.spec }}</p>
-            </div>
-            <div class="amount">
-              <strong>¥{{ item.price.toFixed(2) }}</strong>
-              <small>x {{ item.quantity }}</small>
-            </div>
-          </article>
-        </div>
-
-        <div class="card block" v-else>
-          <h2>商品清单</h2>
-          <p class="muted">购物车是空的，请先选购商品</p>
-          <router-link to="/all-products" class="link">去购物</router-link>
+          <p v-if="cartLoading" class="muted">加载购物车中…</p>
+          <template v-else-if="cartArray.length > 0">
+            <article class="line-item" v-for="item in cartArray" :key="item.cartId">
+              <img :src="item.image" :alt="item.title" />
+              <div class="info">
+                <h4>{{ item.title }}</h4>
+                <p v-if="item.spec">{{ item.spec }}</p>
+              </div>
+              <div class="amount">
+                <strong>¥{{ item.price.toFixed(2) }}</strong>
+                <small>x {{ item.quantity }}</small>
+              </div>
+            </article>
+          </template>
+          <template v-else>
+            <p class="muted">购物车是空的，请先选购商品</p>
+            <router-link to="/all-products" class="link">去购物</router-link>
+          </template>
         </div>
 
         <div class="card block">
@@ -87,7 +88,7 @@
         </div>
         <button
           class="submit"
-          :disabled="submitting || !selectedAddress || cart.isEmpty"
+          :disabled="submitting || !selectedAddress || cartLoading || cartArray.length === 0"
           @click="submitOrder"
         >
           {{ submitting ? '提交中…' : '提交订单' }}
@@ -104,9 +105,9 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import { useCartStore } from '../stores/cart';
-import { addressApi, orderApi, orderItemApi } from '../api';
+import { addressApi, cartApi, orderApi, orderItemApi } from '../api';
 import { storeToRefs } from 'pinia';
-import type { UserAddressApi } from '../api/types';
+import type { CartApi, UserAddressApi } from '../api/types';
 import { toastError, toastSuccess } from '../utils/feedback';
 
 const route = useRoute();
@@ -120,11 +121,40 @@ const selectedAddress = ref<UserAddressApi | null>(null);
 const submitting = ref(false);
 const submitError = ref<string | null>(null);
 
-const cartItems = computed(() => cart.items);
-const goodsSubtotal = computed(() => cartItems.value.reduce((s, i) => s + i.price * i.quantity, 0));
+/** 结算页展示行：与后端购物车行对应，下单时用 `id` 作 productId */
+interface CheckoutCartLine {
+  cartId: number;
+  id: number;
+  title: string;
+  price: number;
+  image: string;
+  quantity: number;
+  spec?: string;
+}
+
+const cartArray = ref<CheckoutCartLine[]>([]);
+const cartLoading = ref(false);
+
+const goodsSubtotal = computed(() => cartArray.value.reduce((s, i) => s + i.price * i.quantity, 0));
 const payAmount = computed(() => goodsSubtotal.value);
 
 void orderRemark;
+
+function mapCartRecordToLine(c: CartApi): CheckoutCartLine | null {
+  if (c.id == null || c.productId == null) {
+    return null;
+  }
+  const price = typeof c.price === 'string' ? parseFloat(c.price) : Number(c.price);
+  return {
+    cartId: Number(c.id),
+    id: Number(c.productId),
+    title: (c.productName || '').trim() || '商品',
+    price: Number.isFinite(price) ? price : 0,
+    image: (c.productImage || '').trim(),
+    quantity: Math.max(1, Math.floor(Number(c.quantity)) || 1),
+    spec: undefined
+  };
+}
 
 function fmtMoney(n: number) {
   return n.toFixed(2);
@@ -141,8 +171,23 @@ function formatPhoneShow(phone: string) {
   return phone;
 }
 
-function genOrderNo() {
-  return `M${Date.now()}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`;
+async function loadCartArray() {
+  if (userId.value == null) {
+    cartArray.value = [];
+    return;
+  }
+  cartLoading.value = true;
+  try {
+    const res = await cartApi.page({ pageNum: 1, pageSize: 200 });
+    const rows = (res.records || []).map(mapCartRecordToLine).filter((x): x is CheckoutCartLine => x != null);
+    cartArray.value = rows;
+  } catch (error) {
+    cartArray.value = [];
+    const m = error instanceof Error ? error.message : '加载购物车失败';
+    toastError(m);
+  } finally {
+    cartLoading.value = false;
+  }
 }
 
 async function resolveAddress(uid: number) {
@@ -166,6 +211,7 @@ onMounted(() => {
     void router.push({ name: 'login', query: { redirect: '/checkout' } });
     return;
   }
+  void loadCartArray();
   void (async () => {
     addrLoading.value = true;
     submitError.value = null;
@@ -200,7 +246,7 @@ watch(
   }
 );
 
-function snapshotProductName(item: (typeof cart.items)[0]) {
+function snapshotProductName(item: CheckoutCartLine) {
   const t = (item.title || '').trim();
   const s = (item.spec || '').trim();
   if (s) {
@@ -220,19 +266,18 @@ async function submitOrder() {
     submitError.value = '请添加收货地址';
     return;
   }
-  if (cart.isEmpty) {
+  const lines = cartArray.value;
+  if (lines.length === 0) {
     submitError.value = '请先添加商品到购物车';
     return;
   }
   submitting.value = true;
   submitError.value = null;
-  const orderNo = genOrderNo();
-  const lineSum = cartItems.value.reduce((s, i) => s + i.price * i.quantity, 0);
+  const lineSum = lines.reduce((s, i) => s + i.price * i.quantity, 0);
   const totalStr = lineSum.toFixed(2);
   const addrText = fullAddressLine(addr);
   const orderBody = {
     userId: uid,
-    orderNo,
     totalAmount: totalStr,
     payAmount: totalStr,
     payType: 0,
@@ -242,19 +287,13 @@ async function submitOrder() {
     address: addrText
   };
   try {
-    await orderApi.create(orderBody);
-    const resPage = await orderApi.page({
-      pageNum: 1,
-      pageSize: 1,
-      userId: uid,
-      orderNo
-    });
-    const created = (resPage.records && resPage.records[0]) || null;
-    if (created == null || created.id == null) {
-      throw new Error('已创建订单但未查到订单，请稍后在「我的订单」中查看。');
+    const created = await orderApi.create(orderBody);
+    const orderNo = created.orderNo;
+    const orderId = created.id != null ? Number(created.id) : NaN;
+    if (!orderNo || Number.isNaN(orderId)) {
+      throw new Error('已创建订单但未返回订单号或ID，请稍后在「我的订单」中查看。');
     }
-    const orderId = Number(created.id);
-    for (const item of cartItems.value) {
+    for (const item of lines) {
       const lineTotal = (item.price * item.quantity).toFixed(2);
       await orderItemApi.save({
         orderId,
@@ -267,6 +306,7 @@ async function submitOrder() {
         totalPrice: lineTotal
       });
     }
+    cartArray.value = [];
     cart.clear();
     toastSuccess('订单提交成功');
     void router.push({ name: 'myOrders' });

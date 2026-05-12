@@ -73,4 +73,13 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements Ca
         entity.setUpdateTime(LocalDateTime.now());
         return super.updateById(entity);
     }
+    
+    // 清空购物车
+    @Override
+    public boolean clearByUserId(Integer userId) {
+        if(userId == null){
+            return false;
+        }
+        return remove(new LambdaQueryWrapper<Cart>().eq(Cart::getUserId, userId));
+    }
 }

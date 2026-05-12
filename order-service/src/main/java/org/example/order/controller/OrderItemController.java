@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.example.common.pojo.Result;
 import org.example.order.entity.Order;
 import org.example.order.entity.OrderItem;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+
+@Slf4j
 /**
  * 订单项控制层。
  */
@@ -41,6 +44,7 @@ public class OrderItemController {
     @PostMapping
     @Operation(summary = "新增订单项")
     public Result<Boolean> save(@RequestBody OrderItem orderItem) {
+        log.info("新增订单项"+orderItem);
         return Result.success(orderItemService.save(orderItem));
     }
 

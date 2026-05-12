@@ -18,6 +18,7 @@ public class SaTokenGatewayConfigure {
                 .addExclude("/favicon.ico")
                 .addExclude("/api/user-info/login")
                 .addExclude("/api/user-info/register")
+                .addExclude("/api/user-info/reset-password")
                 .addExclude("/api/email-code/**")
                 .setAuth(obj -> {
                     SaRouter.match("/api/order/**", StpUtil::checkLogin);

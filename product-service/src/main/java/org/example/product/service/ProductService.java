@@ -3,6 +3,7 @@ package org.example.product.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.example.product.entity.Product;
+import org.springframework.cache.annotation.Cacheable;
 
 /**
  * 商品业务接口。
@@ -19,5 +20,8 @@ public interface ProductService extends IService<Product> {
      * @param status 状态
      * @return 分页结果
      */
+    @Cacheable(
+            cacheNames = "productPageProduct",
+            key = "#pageNum + '-' + #pageSize + '-' + #name + '-' + #categoryId + '-' + #status")
     Page<Product> pageProduct(Integer pageNum, Integer pageSize, String name, Integer categoryId, Integer status);
 }

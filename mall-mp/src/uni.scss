@@ -1,0 +1,30 @@
+/**
+ * mall-frontend 主题（甜谧时分）+ uView Plus 桥接
+ * 参考 mall-frontend/src/styles.css
+ */
+@import "uview-plus/theme.scss";
+
+/* CSS 变量：页面与自定义块可直接用 */
+$mall-pink-main: #ffd1dc;
+$mall-pink-strong: #ffb6c1;
+$mall-yellow-soft: #fff8e1;
+$mall-bg: #fffef8;
+$mall-text: #4a4a4a;
+
+/* 覆盖 uView 主色，与 H5 端粉色体系一致 */
+$u-primary: $mall-pink-strong;
+$u-primary-dark: #ff9eb5;
+$u-primary-light: $mall-pink-main;
+$u-primary-disabled: #f5d0d8;
+$u-info: #909399;
+$u-info-dark: #767a82;
+$u-info-disabled: #c4c6c9;
+$u-warning: #f9ae3d;
+$u-error: #f56c6c;
+$u-success: #5ac725;
+
+/* uni-app 内置变量对齐主题 */
+$uni-color-primary: $mall-pink-strong;
+$uni-text-color: $mall-text;
+$uni-bg-color: $mall-bg;
+$uni-bg-color-grey: $mall-yellow-soft;

@@ -70,6 +70,7 @@ public class CartController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询购物车商品")
     public Result<Cart> getById(@PathVariable(name = "id") Long id) {
+        log.info("查询购物车商品:{}", id);
         log.info("查询购物车商品");
         Cart cart = cartService.getById(id);
         if (cart == null) {
@@ -92,6 +93,16 @@ public class CartController {
             @RequestParam(name = "selected", required = false) Integer selected) {
         log.info("查询分页购物车");
         return Result.success(cartService.pageCart(pageNum, pageSize, StpUtil.getLoginIdAsInt(), selected));
+    }
+
+    /**
+     * 清空当前登录用户的全部购物车行（供订单服务 Feign 或前端调用）。
+     */
+    @DeleteMapping("/clear")
+    @Operation(summary = "清空当前用户购物车")
+    public Result<Boolean> clearMyCart() {
+        Integer uid = StpUtil.getLoginIdAsInt();
+        return Result.success(cartService.clearByUserId(uid));
     }
 
     /**

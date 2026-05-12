@@ -1,0 +1,17 @@
+/* 与 mall-frontend/src/styles.css 对齐，供各页 scoped 外或 @import 使用 */
+$m-pink-main: #ffd1dc;
+$m-pink-strong: #ffb6c1;
+$m-yellow-soft: #fff8e1;
+$m-bg: #fffef8;
+$m-text: #4a4a4a;
+
+@mixin mall-card {
+  background: #fff;
+  border-radius: 24rpx;
+  border: 1rpx solid rgba(255, 209, 220, 0.2);
+}
+
+@mixin mall-pill-btn {
+  border-radius: 999rpx;
+  font-weight: 700;
+}

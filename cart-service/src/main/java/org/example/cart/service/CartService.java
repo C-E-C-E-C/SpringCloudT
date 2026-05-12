@@ -19,4 +19,12 @@ public interface CartService extends IService<Cart> {
      * @return 分页结果
      */
     Page<Cart> pageCart(Integer pageNum, Integer pageSize, Integer userId, Integer selected);
+
+    /**
+     * 按用户 ID 删除该用户全部购物车行。
+     *
+     * @param userId 用户 ID
+     * @return 是否执行成功
+     */
+    boolean clearByUserId(Integer userId);
 }

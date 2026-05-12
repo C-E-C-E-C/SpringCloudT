@@ -4,12 +4,11 @@ import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.core.env.Environment;
-
+import org.springframework.cache.annotation.EnableCaching;
 /**
  * 商品服务启动类。
  */
+@EnableCaching(proxyTargetClass = true)
 @EnableDiscoveryClient
 @SpringBootApplication(scanBasePackages = {"org.example.product", "org.example.common"})
 @MapperScan("org.example.product.mapper")

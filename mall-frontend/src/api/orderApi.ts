@@ -13,8 +13,9 @@ export const orderApi = {
       http.get<ApiResult<PageData<OrderApi>>>(`/order/page`, { params })
     );
   },
+  /** 创建成功后返回完整订单（含服务端生成的 orderNo、自增 id） */
   create(body: OrderApi) {
-    return resultData<boolean>(http.post<ApiResult<boolean>>('/order', body));
+    return resultData<OrderApi>(http.post<ApiResult<OrderApi>>('/order', body));
   },
   getById(id: number) {
     return resultData<OrderApi>(http.get<ApiResult<OrderApi>>(`/order/${id}`));
